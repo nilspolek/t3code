@@ -2486,6 +2486,15 @@ export const layerWsRpc = (
             ),
             Effect.mapError(toWorkflowRequestError),
           ),
+        [WS_METHODS.workflowsStart]: (input) => {
+          const key = input.key.trim();
+          if (key.length === 0) {
+            return Effect.fail(new WorkflowRequestError({ message: "Key must not be empty." }));
+          }
+          return workflows
+            .start(input.workflow, input.input, { idempotencyKey: key })
+            .pipe(Effect.mapError(toWorkflowRequestError));
+        },
         [WS_METHODS.workflowsResume]: (input) =>
           workflows.resume(input.runId).pipe(Effect.mapError(toWorkflowRequestError)),
         [WS_METHODS.workflowsCancel]: (input) =>

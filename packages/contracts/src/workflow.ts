@@ -113,6 +113,8 @@ export const WorkflowSummary = Schema.Struct({
   triggers: Schema.Array(Schema.String),
   /** The kinds of question it declares, in that order, each with its label. Absent when none. */
   asks: Schema.optional(Schema.Array(Schema.Struct({ kind: Schema.String, label: Schema.String }))),
+  /** JSON Schema of the workflow's payload, for clients that start runs by hand. */
+  payloadSchema: Schema.optional(Schema.Json),
 });
 export type WorkflowSummary = typeof WorkflowSummary.Type;
 
@@ -321,6 +323,18 @@ export const WorkflowAnswerInput = Schema.Struct({
   choice: Schema.String,
   reason: Schema.optional(Schema.String),
 });
+
+export const WorkflowRunStartInput = Schema.Struct({
+  workflow: Schema.String,
+  input: Schema.Json,
+  key: Schema.String,
+});
+export type WorkflowRunStartInput = typeof WorkflowRunStartInput.Type;
+
+export const WorkflowRunStartResult = Schema.Struct({
+  runId: Schema.String,
+});
+export type WorkflowRunStartResult = typeof WorkflowRunStartResult.Type;
 
 export const WorkflowRunResumeInput = Schema.Struct({ runId: Schema.String });
 

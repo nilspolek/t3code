@@ -5,7 +5,7 @@ import {
   type WorkflowRunSubject,
 } from "@t3tools/contracts";
 import { msg, T, useGT, useMessages, type Msg } from "gt-react";
-import { WorkflowIcon } from "lucide-react";
+import { PlayIcon, WorkflowIcon } from "lucide-react";
 import * as Schema from "effect/Schema";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -126,6 +126,7 @@ export function WorkflowRunsView({
   onOpenThread,
   onOpenReference,
   onOpenDefinitions,
+  onStartWorkflow,
 }: {
   readonly environmentId: EnvironmentId;
   readonly selectedRunId: string | null;
@@ -141,6 +142,7 @@ export function WorkflowRunsView({
     opener: HTMLButtonElement,
   ) => void;
   readonly onOpenDefinitions: () => void;
+  readonly onStartWorkflow?: (workflowName?: string) => void;
 }) {
   const live = useEnvironmentQuery(serverEnvironment.workflowsLive({ environmentId, input: {} }));
   const snapshot = live.data ?? EMPTY_SNAPSHOT;
@@ -464,13 +466,27 @@ export function WorkflowRunsView({
           <ScrollArea className="min-h-0 flex-1">
             <nav aria-label={gt`Workflow runs`} className="p-2 pt-1">
               {listed.length === 0 ? (
-                <p className="px-2 py-6 text-center text-xs text-muted-foreground">
-                  {section?.neverRan
-                    ? gt`Has not run yet.`
-                    : kind === EVERY_KIND
-                      ? m(NOTHING[tab])
-                      : gt`No questions of this kind wait on you.`}
-                </p>
+                <div className="flex flex-col items-center gap-3 px-2 py-6 text-center">
+                  <p className="text-xs text-muted-foreground">
+                    {section?.neverRan
+                      ? gt`Has not run yet.`
+                      : kind === EVERY_KIND
+                        ? m(NOTHING[tab])
+                        : gt`No questions of this kind wait on you.`}
+                  </p>
+                  {onStartWorkflow !== undefined &&
+                  snapshot.workflows.length > 0 &&
+                  snapshot.runs.length === 0 ? (
+                    <Button
+                      size="xs"
+                      variant="outline"
+                      onClick={() => onStartWorkflow(section?.name)}
+                    >
+                      <PlayIcon />
+                      <T>Start workflow</T>
+                    </Button>
+                  ) : null}
+                </div>
               ) : (
                 <ul className="space-y-0.5">
                   {listed.map((node) => (

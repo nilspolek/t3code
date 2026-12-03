@@ -46,6 +46,7 @@ import {
   type EngineWorkflow,
   engineTag,
   engineWorkflow,
+  jsonSchemaOf,
   layerDefinition,
   text,
   wakeOf,
@@ -952,23 +953,31 @@ const make = Effect.fn("WorkflowEngine.make")(function* (
         : ""
     }`;
   };
+  const payloadSchemaOf = (schema: Schema.Top): Schema.Json | undefined => {
+    try {
+      return jsonSchemaOf(schema);
+    } catch {
+      return undefined;
+    }
+  };
   const summaries = [...new Set(registered.map(([definition]) => definition.name))].flatMap(
     (name) => {
       const found = latest(name);
-      return found === undefined
-        ? []
-        : [
-            {
-              name,
-              version: found[0].version,
-              triggers: found[0].triggers.map(triggerText),
-              ...(Object.keys(found[0].asks).length === 0
-                ? {}
-                : {
-                    asks: Object.entries(found[0].asks).map(([kind, label]) => ({ kind, label })),
-                  }),
-            },
-          ];
+      if (found === undefined) return [];
+      const payloadSchema = payloadSchemaOf(found[0].payload);
+      return [
+        {
+          name,
+          version: found[0].version,
+          triggers: found[0].triggers.map(triggerText),
+          ...(Object.keys(found[0].asks).length === 0
+            ? {}
+            : {
+                asks: Object.entries(found[0].asks).map(([kind, label]) => ({ kind, label })),
+              }),
+          ...(payloadSchema === undefined ? {} : { payloadSchema }),
+        },
+      ];
     },
   );
   const snapshot = Effect.all({

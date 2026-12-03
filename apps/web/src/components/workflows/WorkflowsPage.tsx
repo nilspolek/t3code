@@ -3,7 +3,7 @@ import { workflowReferenceThreadId } from "@t3tools/client-runtime/workflows";
 import { EnvironmentId, type WorkflowRunSubject } from "@t3tools/contracts";
 import { Link, useNavigate, useSearch } from "@tanstack/react-router";
 import { T, useGT } from "gt-react";
-import { FileCode2Icon } from "lucide-react";
+import { FileCode2Icon, PlayIcon } from "lucide-react";
 import {
   lazy,
   Suspense,
@@ -50,6 +50,7 @@ import {
   WorkspaceBreadcrumbText,
 } from "../WorkspaceBreadcrumb";
 import { WorkspacePageHeader } from "../WorkspacePageHeader";
+import { StartWorkflowDialog } from "./StartWorkflowDialog";
 import { getWorkflowsShortcutContext, WorkflowRunsView, WorkflowsEmpty } from "./WorkflowRunsView";
 import WorkflowPane from "./WorkflowPane";
 import {
@@ -118,6 +119,7 @@ export function WorkflowsPage() {
     environmentId ?? (search.file === undefined || turnedOff ? null : asked);
   const wide = useMediaQuery("md");
   const [fileActions, setFileActions] = useState<HTMLElement | null>(null);
+  const [startTarget, setStartTarget] = useState<string | null>(null);
   const definitions = useEnvironmentQuery(
     fileEnvironmentId === null || search.file === undefined
       ? null
@@ -325,6 +327,14 @@ export function WorkflowsPage() {
               <div ref={setFileActions} className="flex shrink-0 items-center gap-2" />
             )}
             {environmentId === null || editing ? null : (
+              <StartWorkflowHeaderControl
+                environmentId={environmentId}
+                startTarget={startTarget}
+                onStartTargetChange={setStartTarget}
+                onStarted={selectRun}
+              />
+            )}
+            {environmentId === null || editing ? null : (
               <Button size="sm" variant="outline" onClick={() => openDefinitions(null)}>
                 <FileCode2Icon />
                 <T context="workflow definition files">Definitions</T>
@@ -406,6 +416,7 @@ export function WorkflowsPage() {
             <WorkflowRunsView
               key={environmentId}
               onOpenDefinitions={() => openDefinitions(null)}
+              onStartWorkflow={(workflowName) => setStartTarget(workflowName ?? "")}
               environmentId={environmentId}
               selectedRunId={search.run ?? null}
               paneOpen={paneOpen}
@@ -453,5 +464,42 @@ export function WorkflowsPage() {
         )}
       </div>
     </SidebarInset>
+  );
+}
+
+function StartWorkflowHeaderControl({
+  environmentId,
+  startTarget,
+  onStartTargetChange,
+  onStarted,
+}: {
+  readonly environmentId: EnvironmentId;
+  readonly startTarget: string | null;
+  readonly onStartTargetChange: (next: string | null) => void;
+  readonly onStarted: (runId: string) => void;
+}) {
+  const live = useEnvironmentQuery(serverEnvironment.workflowsLive({ environmentId, input: {} }));
+  const canStart = useAtomValue(serverEnvironment.startWorkflow.permissionAtom(environmentId));
+  const workflows = live.data?.workflows ?? [];
+
+  if (!canStart || workflows.length === 0) return null;
+
+  return (
+    <>
+      <Button size="sm" onClick={() => onStartTargetChange("")}>
+        <PlayIcon />
+        <T>Start workflow</T>
+      </Button>
+      <StartWorkflowDialog
+        open={startTarget !== null}
+        onOpenChange={(open) => {
+          if (!open) onStartTargetChange(null);
+        }}
+        environmentId={environmentId}
+        workflows={workflows}
+        initialWorkflow={startTarget === "" ? null : startTarget}
+        onStarted={onStarted}
+      />
+    </>
   );
 }
