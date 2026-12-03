@@ -106,7 +106,7 @@ it("starts a workflow from the Workflows page using its payload schema form", as
   await expect.element(dialog.getByRole("combobox", { name: /^project/i })).toBeVisible();
   await userEvent.type(dialog.getByRole("textbox", { name: /^ticketId/i }), "DOK-123");
   await userEvent.type(
-    dialog.getByRole("textbox", { name: /^ticket \*/i }),
+    dialog.getByRole("textbox", { name: /^ticket$/i }),
     "Add UI button to start workflows",
   );
 

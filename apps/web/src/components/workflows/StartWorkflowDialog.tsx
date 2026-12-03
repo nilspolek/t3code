@@ -5,7 +5,7 @@ import {
 import type { EnvironmentId, WorkflowSummary } from "@t3tools/contracts";
 import type * as Schema from "effect/Schema";
 import { T, useGT, Var } from "gt-react";
-import { PlayIcon, RefreshCwIcon } from "lucide-react";
+import { RefreshCwIcon } from "lucide-react";
 import { type FormEvent, useId, useState } from "react";
 
 import { useProjects } from "../../state/entities";
@@ -71,7 +71,6 @@ export function StartWorkflowDialog({
             environmentId={environmentId}
             workflows={workflows}
             defaultWorkflow={defaultWorkflow}
-            onClose={() => onOpenChange(false)}
             onStarted={(runId) => {
               onOpenChange(false);
               onStarted(runId);
@@ -87,13 +86,11 @@ function StartWorkflowForm({
   environmentId,
   workflows,
   defaultWorkflow,
-  onClose,
   onStarted,
 }: {
   readonly environmentId: EnvironmentId;
   readonly workflows: ReadonlyArray<WorkflowSummary>;
   readonly defaultWorkflow: string;
-  readonly onClose: () => void;
   readonly onStarted: (runId: string) => void;
 }) {
   const gt = useGT();
@@ -244,147 +241,146 @@ function StartWorkflowForm({
       </DialogHeader>
 
       <DialogPanel>
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-workflow`}>
-            <T>Workflow</T>
-          </Label>
-          <Select
-            value={selected.name}
-            onValueChange={(value) => {
-              if (value !== null) handleWorkflowChange(value);
-            }}
-          >
-            <SelectTrigger id={`${idPrefix}-workflow`} size="sm">
-              <SelectValue>
-                <span className="flex items-center gap-2">
-                  <WorkflowChip name={selected.name} />
-                  <span>{selected.name}</span>
-                  <span className="text-xs text-muted-foreground">v{selected.version}</span>
-                </span>
-              </SelectValue>
-            </SelectTrigger>
-            <SelectPopup>
-              {workflows.map((candidate) => (
-                <SelectItem key={candidate.name} value={candidate.name}>
-                  <span className="flex items-center gap-2">
-                    <WorkflowChip name={candidate.name} />
-                    <span>{candidate.name}</span>
-                    <span className="text-xs text-muted-foreground">v{candidate.version}</span>
-                  </span>
-                </SelectItem>
-              ))}
-            </SelectPopup>
-          </Select>
-          {selected.triggers.length > 0 ? (
-            <p className="text-xs text-muted-foreground">
-              <T>
-                Triggers: <Var>{selected.triggers.join(", ")}</Var>
-              </T>
-            </p>
-          ) : null}
-        </div>
-
-        <div className="space-y-1.5">
-          <Label htmlFor={`${idPrefix}-key`}>
-            <T>Run key</T>
-            <span className="text-destructive-foreground">*</span>
-          </Label>
-          <div className="flex items-center gap-2">
-            <Input
-              id={`${idPrefix}-key`}
-              size="sm"
-              value={runKey}
-              onChange={(event) => {
-                setRunKey(event.target.value);
-                if (error !== null) setError(null);
-              }}
-              placeholder={gt`e.g. dok-123`}
-            />
-            <Button
-              type="button"
-              size="sm"
-              variant="outline"
-              onClick={() => setRunKey(generateRunKey(selected.name))}
-              aria-label={gt`Generate new run key`}
-            >
-              <RefreshCwIcon />
-            </Button>
-          </div>
-          <p className="text-xs text-muted-foreground">
-            <T>Identifies this run across retries. Reusing a key opens the existing run.</T>
-          </p>
-        </div>
-
-        <div className="space-y-2">
-          <div className="flex items-center justify-between gap-2">
-            <Label htmlFor={effectiveMode === "json" ? `${idPrefix}-json` : undefined}>
-              <T>Payload</T>
+        {/* Fieldsets default to min-width: min-content, which lets one wide control widen the form past the dialog. */}
+        <fieldset disabled={submitting} className="min-w-0 space-y-5">
+          <div className="space-y-1.5">
+            <Label htmlFor={`${idPrefix}-workflow`}>
+              <T>Workflow</T>
             </Label>
-            {hasFormFields ? (
-              <ToggleGroup
-                size="sm"
-                aria-label={gt`Payload editor mode`}
-                value={[effectiveMode]}
-                onValueChange={(next) => {
-                  const picked = next[0];
-                  if (picked === "form" || picked === "json") handleModeChange(picked);
-                }}
-              >
-                <Toggle value="form">
-                  <T>Form</T>
-                </Toggle>
-                <Toggle value="json">
-                  <T>JSON</T>
-                </Toggle>
-              </ToggleGroup>
+            <Select
+              value={selected.name}
+              onValueChange={(value) => {
+                if (value !== null) handleWorkflowChange(value);
+              }}
+            >
+              <SelectTrigger id={`${idPrefix}-workflow`} size="sm">
+                <SelectValue>
+                  <span className="flex items-center gap-2">
+                    <WorkflowChip name={selected.name} />
+                    <span>{selected.name}</span>
+                    <span className="text-xs text-muted-foreground">v{selected.version}</span>
+                  </span>
+                </SelectValue>
+              </SelectTrigger>
+              <SelectPopup>
+                {workflows.map((candidate) => (
+                  <SelectItem key={candidate.name} value={candidate.name}>
+                    <span className="flex items-center gap-2">
+                      <WorkflowChip name={candidate.name} />
+                      <span>{candidate.name}</span>
+                      <span className="text-xs text-muted-foreground">v{candidate.version}</span>
+                    </span>
+                  </SelectItem>
+                ))}
+              </SelectPopup>
+            </Select>
+            {selected.triggers.length > 0 ? (
+              <p className="text-xs text-muted-foreground">
+                <T>
+                  Triggers: <Var>{selected.triggers.join(", ")}</Var>
+                </T>
+              </p>
             ) : null}
           </div>
 
-          {effectiveMode === "form" && fields !== null ? (
-            <div className="space-y-3">
-              {fields.map((field) => (
-                <PayloadFieldControl
-                  key={field.name}
-                  id={`${idPrefix}-field-${field.name}`}
-                  field={field}
-                  value={fieldValues[field.name] ?? ""}
-                  projects={projects}
-                  onChange={(value) => setField(field.name, value)}
-                />
-              ))}
+          <div className="space-y-1.5">
+            <Label htmlFor={`${idPrefix}-key`}>
+              <T>Run key</T>
+            </Label>
+            <div className="flex items-center gap-2">
+              <Input
+                id={`${idPrefix}-key`}
+                size="sm"
+                value={runKey}
+                onChange={(event) => {
+                  setRunKey(event.target.value);
+                  if (error !== null) setError(null);
+                }}
+                placeholder={gt`e.g. dok-123`}
+              />
+              <Button
+                type="button"
+                size="icon-sm"
+                variant="outline"
+                onClick={() => setRunKey(generateRunKey(selected.name))}
+                aria-label={gt`Generate new run key`}
+              >
+                <RefreshCwIcon />
+              </Button>
             </div>
-          ) : (
-            <Textarea
-              id={`${idPrefix}-json`}
-              rows={8}
-              value={jsonText}
-              onChange={(event) => {
-                setJsonText(event.target.value);
-                if (error !== null) setError(null);
-              }}
-              placeholder="{}"
-            />
-          )}
-        </div>
-
-        {error !== null ? (
-          <div
-            role="alert"
-            className="rounded-lg border border-destructive/30 bg-destructive/8 px-3 py-2 text-xs text-destructive-foreground"
-          >
-            {error}
+            <p className="text-xs text-muted-foreground">
+              <T>Identifies this run across retries. Reusing a key opens the existing run.</T>
+            </p>
           </div>
-        ) : null}
+
+          <div className="space-y-2">
+            <div className="flex items-center justify-between gap-2">
+              <Label htmlFor={effectiveMode === "json" ? `${idPrefix}-json` : undefined}>
+                <T>Payload</T>
+              </Label>
+              {hasFormFields ? (
+                <ToggleGroup
+                  size="sm"
+                  aria-label={gt`Payload editor mode`}
+                  value={[effectiveMode]}
+                  onValueChange={(next) => {
+                    const picked = next[0];
+                    if (picked === "form" || picked === "json") handleModeChange(picked);
+                  }}
+                >
+                  <Toggle value="form">
+                    <T>Form</T>
+                  </Toggle>
+                  <Toggle value="json">
+                    <T>JSON</T>
+                  </Toggle>
+                </ToggleGroup>
+              ) : null}
+            </div>
+
+            {effectiveMode === "form" && fields !== null ? (
+              <div className="space-y-3">
+                {fields.map((field) => (
+                  <PayloadFieldControl
+                    key={field.name}
+                    id={`${idPrefix}-field-${field.name}`}
+                    field={field}
+                    value={fieldValues[field.name] ?? ""}
+                    projects={projects}
+                    onChange={(value) => setField(field.name, value)}
+                  />
+                ))}
+              </div>
+            ) : (
+              <Textarea
+                id={`${idPrefix}-json`}
+                rows={8}
+                className="max-h-64 overflow-y-auto"
+                value={jsonText}
+                onChange={(event) => {
+                  setJsonText(event.target.value);
+                  if (error !== null) setError(null);
+                }}
+                placeholder="{}"
+              />
+            )}
+          </div>
+
+          {error !== null ? (
+            <p role="alert" className="text-sm text-destructive">
+              {error}
+            </p>
+          ) : null}
+        </fieldset>
       </DialogPanel>
 
       <DialogFooter>
         <DialogClose
-          render={<Button type="button" variant="outline" size="sm" onClick={onClose} />}
+          render={<Button type="button" variant="outline" size="sm" disabled={submitting} />}
         >
           <T>Cancel</T>
         </DialogClose>
         <Button type="submit" size="sm" disabled={submitting || runKey.trim().length === 0}>
-          <PlayIcon />
           {submitting ? <T>Starting…</T> : <T>Start workflow</T>}
         </Button>
       </DialogFooter>
@@ -413,12 +409,11 @@ function PayloadFieldControl({
   const [customProjectMode, setCustomProjectMode] = useState(false);
 
   const label = (
-    <Label htmlFor={id}>
-      <span className="font-mono">{field.name}</span>
-      {field.required ? <span className="text-destructive-foreground">*</span> : null}
+    <Label className="flex items-baseline justify-between" htmlFor={id}>
+      <span>{field.name}</span>
       {!field.required ? (
-        <span className="font-normal text-muted-foreground">
-          (<T>optional</T>)
+        <span className="font-normal text-2xs text-muted-foreground/80">
+          <T>optional</T>
         </span>
       ) : null}
     </Label>
